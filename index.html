@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>大航海时代：沧海传奇 — Uncharted Waters</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Main Nautical Sea Chart -->
+  <canvas id="world-canvas"></canvas>
+
+  <!-- Top HUD (Simplified & Clear) -->
+  <header id="hud-top">
+    <div class="hud-group">
+      <div class="hud-pill hud-gold" title="当前可用金币">💰 金币 <b id="hud-gold">8,000</b></div>
+      <div class="hud-pill" title="当前航海日期、所在海域与天气">📅 <b id="hud-date">1522年4月1日</b> <span style="opacity:.45">|</span> <span id="hud-region">地中海</span> <span id="hud-weather">☀️</span></div>
+      <div class="hud-pill" id="pill-hp" title="舰队总耐久 / 剩余粮食与淡水">⛵ 耐久 <b id="hud-hp">120/120</b> <span style="opacity:.45">|</span> 🍞<b id="hud-food">120</b> 💧<b id="hud-water">120</b></div>
+      <div class="hud-pill" title="已装载货物 / 舰队最大货舱容量">📦 货舱 <b id="hud-cargo">0/80</b></div>
+      <div class="hud-pill" title="主线目标：集齐六大海域霸者之证">🏆 霸者 <b id="hud-relics">0/6</b></div>
+    </div>
+    <div class="hud-group">
+      <div class="speed-group" title="调整航行时间流速">
+        <button class="hud-btn" id="btn-spd-0" title="暂停">⏸</button>
+        <button class="hud-btn active" id="btn-spd-1">1x</button>
+        <button class="hud-btn" id="btn-spd-2">2x</button>
+        <button class="hud-btn" id="btn-spd-4">4x</button>
+      </div>
+      <button class="hud-btn" id="btn-center" title="视角回到旗舰">🧭 旗舰</button>
+      <button class="hud-btn" id="btn-fleet-modal" title="查看水手、势力值、航海士与世界商讯">📜 舰队详情</button>
+      <button class="hud-btn" id="btn-mute" title="开关音效">🔊</button>
+      <button class="hud-btn" id="btn-save" title="手动保存进度">💾</button>
+    </div>
+  </header>
+
+  <!-- Compact Sea Wind & Crew Pill (Only visible at sea) -->
+  <div id="sea-status-pill" title="当前海面风向、水手人数与势力值">
+    <span>风向 <span id="wind-arrow">➤</span> <b id="hud-wind">12节</b></span>
+    <span style="opacity:.4">|</span>
+    <span id="pill-crew">👥 水手 <b id="hud-crew">32/45</b></span>
+    <span style="opacity:.4">|</span>
+    <span>👑 势力 <b id="hud-rep">50</b></span>
+  </div>
+
+  <!-- Active Story & Contract Objective Tracker -->
+  <div id="objective-banner">
+    <div id="obj-main">📜 主线载入中...</div>
+    <div id="obj-sub" style="display:none;"></div>
+  </div>
+
+  <!-- Floating Dock Prompt -->
+  <div id="dock-prompt">
+    <span id="dock-prompt-text">已靠近 里斯本 港</span>
+    <button class="hud-btn primary" id="btn-quick-dock">⚓ 立即入港 (空格)</button>
+  </div>
+
+  <!-- Bottom Left Captain's Log -->
+  <section id="log-panel">
+    <div class="panel-hdr">
+      <span>📖 航海日志</span>
+      <span style="font-weight:400;color:#c9b48f;font-size:11px;">左键海面定航 / 拖拽平移 / 滚轮缩放 / WASD操舵</span>
+    </div>
+    <div id="log-list"></div>
+  </section>
+
+  <!-- Bottom Right Mini-Map -->
+  <aside id="minimap-wrap">
+    <canvas id="minimap-canvas" width="240" height="140"></canvas>
+    <div id="minimap-hint">点击小地图快速浏览世界海域</div>
+  </aside>
+
+  <!-- Port Facilities Modal -->
+  <div class="modal-backdrop" id="port-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title">
+            <span id="port-name">里斯本</span>
+            <span class="badge badge-spec" id="port-region-badge">地中海</span>
+            <span class="badge badge-boom" id="port-trend-badge" style="display:none;">🔥 流行热潮</span>
+          </div>
+          <div class="modal-sub" id="port-desc"></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="hud-pill">占有率 <b id="port-share">15%</b> · 发展度 <b id="port-dev">65</b></div>
+          <button class="hud-btn" id="btn-invest-port">🏛️ 投资(2000G)</button>
+          <button class="hud-btn primary" id="btn-depart-port">⛵ 拔锚出航</button>
+        </div>
+      </div>
+      <div class="port-tabs">
+        <div class="port-tab active" data-tab="market">⚖️ 交易所</div>
+        <div class="port-tab" data-tab="shipyard">⚓ 造船厂</div>
+        <div class="port-tab" data-tab="tavern">🍺 酒馆与航海士</div>
+        <div class="port-tab" data-tab="supply">🍞 码头补给</div>
+        <div class="port-tab" data-tab="guild">🏆 公会与霸者之证</div>
+      </div>
+      <div class="modal-body" id="port-body"></div>
+    </div>
+  </div>
+
+  <!-- Naval Combat Modal -->
+  <div class="modal-backdrop" id="combat-modal">
+    <div class="modal-box" style="width:760px;">
+      <div class="modal-header">
+        <div class="modal-title">⚔️ 海上遭遇战</div>
+        <div class="hud-pill">回合 <b id="cb-turn">1</b></div>
+      </div>
+      <div class="modal-body" id="combat-body"></div>
+    </div>
+  </div>
+
+  <!-- Fleet & World Overview Modal (accessible at sea!) -->
+  <div class="modal-backdrop" id="fleet-modal">
+    <div class="modal-box" style="width:860px;">
+      <div class="modal-header">
+        <div class="modal-title">📜 舰队总览与世界情报</div>
+        <button class="hud-btn" id="btn-close-fleet">✕ 关闭</button>
+      </div>
+      <div class="modal-body" id="fleet-body"></div>
+    </div>
+  </div>
+
+  <!-- Illustrated Story & Sea Dilemma Choice Modal -->
+  <div class="modal-backdrop" id="dialogue-modal" style="z-index:55;">
+    <div class="modal-box" style="width:620px;">
+      <div class="modal-header">
+        <div class="modal-title" id="dlg-title">📜 航海剧情</div>
+      </div>
+      <div class="modal-body">
+        <div class="dlg-stage">
+          <div class="dlg-portrait" id="dlg-portrait">🧔</div>
+          <div style="flex:1;">
+            <div class="dlg-speaker" id="dlg-speaker">里斯本港督</div>
+            <div class="dlg-text" id="dlg-text"></div>
+          </div>
+        </div>
+        <div class="dlg-choices" id="dlg-choices"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Event / Discovery / Victory Modal -->
+  <div class="modal-backdrop" id="event-modal">
+    <div class="modal-box" style="width:500px;">
+      <div class="modal-header">
+        <div class="modal-title" id="ev-title">重大发现</div>
+      </div>
+      <div class="modal-body">
+        <p id="ev-body" style="line-height:1.75;white-space:pre-line;font-size:14px;"></p>
+        <div style="text-align:right;margin-top:16px;">
+          <button class="hud-btn primary" id="btn-ev-ok">收下并继续航行</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div style="font-size:44px;margin-bottom:6px;">⛵</div>
+      <h1>大航海时代：沧海传奇</h1>
+      <div class="subtitle">1522 · 跨越六大海域 · 远洋贸易 · 舰队海战 · 寻觅六枚霸者之证</div>
+      <div style="margin:18px 0;">
+        <label style="font-size:13px;color:#d6c39c;display:block;margin-bottom:6px;">请输入你的船长名号：</label>
+        <input type="text" id="captain-input" value="拉斐尔" maxlength="12" />
+      </div>
+      <div style="display:flex;gap:12px;justify-content:center;margin-top:20px;">
+        <button class="hud-btn primary" id="btn-new-game" style="padding:10px 24px;font-size:15px;">🧭 开启新航程</button>
+        <button class="hud-btn" id="btn-load-game" style="padding:10px 22px;font-size:15px;display:none;">📖 继续上次航程</button>
+      </div>
+      <div style="margin-top:22px;font-size:12px;color:#a89575;line-height:1.6;">
+        玩法提示：在里斯本低价购入葡萄酒/火绳枪，远航至非洲、印度洋与东亚倒卖黄金、胡椒与丝绸瓷器赚取暴利；<br/>
+        招募传奇航海士、打造无敌舰队，在酒馆打听流行热潮与世界奇观线索！
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script src="data.js"></script>
+  <script src="story.js"></script>
+  <script src="audio.js"></script>
+  <script src="engine.js"></script>
+  <script src="shipRenderer.js"></script>
+  <script src="renderer.js"></script>
+  <script src="ui.js"></script>
+</body>
+</html>

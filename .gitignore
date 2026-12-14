@@ -1,0 +1,8 @@
+# Local Windows launcher with hardcoded local path
+Start_Uncharted_Waters.bat
+
+# OS / Editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
