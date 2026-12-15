@@ -4,6 +4,14 @@
 
 🎮 **[立即在线游玩 / Play Online](https://dannychou120.github.io/uncharted-waters-seven-seas/)**
 
+---
+
+## 🖼️ 游戏实机截图
+
+| 🗺️ 羊皮纸世界海图、战争迷雾与主线追踪 | 📐 造船厂实时可视化舰船蓝图与改造台 |
+| :---: | :---: |
+| ![世界海图与航行](screenshots/sea-map.jpg) | ![造船厂可视化改造](screenshots/shipyard-blueprint.jpg) |
+
 ![HTML5](https://img.shields.io/badge/HTML5-Canvas-E34F26?logo=html5&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-Vanilla%20ES6-F7DF1E?logo=javascript&logoColor=black)
 ![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero-34D399)
