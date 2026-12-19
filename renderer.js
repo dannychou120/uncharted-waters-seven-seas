@@ -3,7 +3,7 @@ window.UW = window.UW || {};
 
 UW.Renderer = (function () {
   let canvas, ctx, miniCanvas, miniCtx;
-  let cam = { x: 242, y: 418, zoom: 1.15, follow: true };
+  let cam = { x: 1162, y: 418, zoom: 1.05, follow: true };
   let hoveredPort = null;
   let timeAcc = 0;
   let dragging = false;
@@ -122,7 +122,7 @@ UW.Renderer = (function () {
   function onWheel(e) {
     e.preventDefault();
     const factor = e.deltaY < 0 ? 1.12 : 0.89;
-    cam.zoom = Math.max(0.45, Math.min(2.4, cam.zoom * factor));
+    cam.zoom = Math.max(0.34, Math.min(2.4, cam.zoom * factor));
   }
 
   function centerOnShip() {
@@ -202,9 +202,10 @@ UW.Renderer = (function () {
     }
 
     // Decorative antique compass roses on ocean
-    drawCompassRose(140, 860, 56);
-    drawCompassRose(1220, 1080, 66);
-    drawCompassRose(2090, 960, 54);
+    drawCompassRose(220, 960, 58);
+    drawCompassRose(950, 740, 62);
+    drawCompassRose(2140, 1080, 66);
+    drawCompassRose(3040, 960, 56);
 
     // Subtle animated wave crests
     ctx.strokeStyle = 'rgba(180, 224, 236, 0.10)';
@@ -223,12 +224,15 @@ UW.Renderer = (function () {
     ctx.font = 'italic 600 28px Georgia, "Noto Serif SC", serif';
     ctx.fillStyle = 'rgba(235, 214, 165, 0.16)';
     ctx.textAlign = 'center';
-    ctx.fillText('地 中 海', 630, 505);
-    ctx.fillText('北   海', 475, 165);
-    ctx.fillText('大 西 洋', 145, 670);
-    ctx.fillText('印 度 洋', 1245, 985);
-    ctx.fillText('南 洋 群 岛', 1805, 865);
-    ctx.fillText('东 亚 海 域', 2100, 725);
+    ctx.fillText('加 勒 比 海', 520, 675);
+    ctx.fillText('南 太 平 洋', 240, 1080);
+    ctx.fillText('大 西 洋', 960, 560);
+    ctx.fillText('地 中 海', 1550, 505);
+    ctx.fillText('北   海', 1395, 165);
+    ctx.fillText('印 度 洋', 2165, 985);
+    ctx.fillText('南 洋 群 岛', 2725, 865);
+    ctx.fillText('东 亚 海 域', 3020, 725);
+    ctx.fillText('西 太 平 洋', 3250, 380);
 
     // Draw Landmasses with antique shoreline glow
     for (const land of UW.LANDMASSES) {

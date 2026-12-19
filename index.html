@@ -17,7 +17,7 @@
       <div class="hud-pill" title="当前航海日期、所在海域与天气">📅 <b id="hud-date">1522年4月1日</b> <span style="opacity:.45">|</span> <span id="hud-region">地中海</span> <span id="hud-weather">☀️</span></div>
       <div class="hud-pill" id="pill-hp" title="舰队总耐久 / 剩余粮食与淡水">⛵ 耐久 <b id="hud-hp">120/120</b> <span style="opacity:.45">|</span> 🍞<b id="hud-food">120</b> 💧<b id="hud-water">120</b></div>
       <div class="hud-pill" title="已装载货物 / 舰队最大货舱容量">📦 货舱 <b id="hud-cargo">0/80</b></div>
-      <div class="hud-pill" title="主线目标：集齐六大海域霸者之证">🏆 霸者 <b id="hud-relics">0/6</b></div>
+      <div class="hud-pill" title="主线目标：集齐七大海域霸者之证">🏆 霸者 <b id="hud-relics">0/7</b></div>
     </div>
     <div class="hud-group">
       <div class="speed-group" title="调整航行时间流速">
@@ -29,7 +29,7 @@
       <button class="hud-btn" id="btn-center" title="视角回到旗舰">🧭 旗舰</button>
       <button class="hud-btn" id="btn-fleet-modal" title="查看水手、势力值、航海士与世界商讯">📜 舰队详情</button>
       <button class="hud-btn" id="btn-mute" title="开关音效">🔊</button>
-      <button class="hud-btn" id="btn-save" title="手动保存进度">💾</button>
+      <button class="hud-btn" id="btn-save" title="保存、导出或导入进度">💾 存档</button>
     </div>
   </header>
 
@@ -154,23 +154,61 @@
     </div>
   </div>
 
+  <!-- Save / Export / Import Modal -->
+  <div class="modal-backdrop" id="save-modal" style="z-index:65;">
+    <div class="modal-box" style="width:560px;">
+      <div class="modal-header">
+        <div class="modal-title" id="save-modal-title">💾 航程存档与进度管理</div>
+        <button class="hud-btn" id="btn-close-save">✕ 关闭</button>
+      </div>
+      <div class="modal-body">
+        <div id="save-current-box" style="margin-bottom:14px;padding:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(229,185,92,0.35);border-radius:8px;font-size:13px;line-height:1.7;"></div>
+        <div id="save-export-actions" style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px;">
+          <button class="hud-btn primary" id="btn-save-local">💾 立即保存至本机</button>
+          <button class="hud-btn" id="btn-export-file">📤 导出 .json 存档文件</button>
+          <button class="hud-btn" id="btn-copy-code">📋 复制存档码</button>
+        </div>
+        <div style="border-top:1px solid rgba(229,185,92,0.25);padding-top:14px;">
+          <div style="font-weight:700;color:#ffd97d;margin-bottom:8px;font-size:14px;">📥 导入进度（跨设备无缝衔接）</div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px;">
+            <button class="hud-btn primary" id="btn-import-file">📂 选择本地 .json 存档文件</button>
+            <input type="file" id="import-file-input" accept=".json,application/json,text/plain" style="display:none;" />
+            <span style="font-size:12px;color:#b8a582;">兼容旧版存档，自动升级至七海新大陆海图</span>
+          </div>
+          <textarea id="import-code-area" rows="3" placeholder="或者在此粘贴导出的 JSON / 存档码，然后点击下方导入..." style="width:100%;box-sizing:border-box;background:#16110b;color:#f4e6c8;border:1px solid rgba(229,185,92,0.4);border-radius:6px;padding:8px;font-family:Consolas,monospace;font-size:12px;resize:vertical;"></textarea>
+          <div style="text-align:right;margin-top:8px;">
+            <button class="hud-btn" id="btn-import-code">📥 从上方文本导入进度</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Title Screen Overlay -->
   <div id="title-overlay">
     <div class="title-card">
       <div style="font-size:44px;margin-bottom:6px;">⛵</div>
       <h1>大航海时代：沧海传奇</h1>
-      <div class="subtitle">1522 · 跨越六大海域 · 远洋贸易 · 舰队海战 · 寻觅六枚霸者之证</div>
-      <div style="margin:18px 0;">
+      <div class="subtitle">1522 · 跨越七大海域（含美洲新大陆 &amp; 42座世界名港）· 远洋贸易 · 舰队海战 · 七枚霸者之证</div>
+      <div style="margin:14px 0 10px;">
         <label style="font-size:13px;color:#d6c39c;display:block;margin-bottom:6px;">请输入你的船长名号：</label>
         <input type="text" id="captain-input" value="拉斐尔" maxlength="12" />
       </div>
-      <div style="display:flex;gap:12px;justify-content:center;margin-top:20px;">
+      <div style="margin:12px 0 16px;">
+        <label style="font-size:12px;color:#c7b38c;display:block;margin-bottom:6px;">选择起航港口：</label>
+        <div style="display:flex;gap:10px;justify-content:center;">
+          <button class="hud-btn active" id="btn-start-lisbon" type="button" style="padding:6px 14px;font-size:13px;">🇵🇹 里斯本（欧洲地中海）</button>
+          <button class="hud-btn" id="btn-start-hangzhou" type="button" style="padding:6px 14px;font-size:13px;">🏮 杭州（东亚丝绸之路）</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:18px;">
         <button class="hud-btn primary" id="btn-new-game" style="padding:10px 24px;font-size:15px;">🧭 开启新航程</button>
         <button class="hud-btn" id="btn-load-game" style="padding:10px 22px;font-size:15px;display:none;">📖 继续上次航程</button>
       </div>
-      <div style="margin-top:22px;font-size:12px;color:#a89575;line-height:1.6;">
-        玩法提示：在里斯本低价购入葡萄酒/火绳枪，远航至非洲、印度洋与东亚倒卖黄金、胡椒与丝绸瓷器赚取暴利；<br/>
-        招募传奇航海士、打造无敌舰队，在酒馆打听流行热潮与世界奇观线索！
+      <div id="title-save-meta" style="margin-top:10px;font-size:12px;color:#7ef2e8;display:none;"></div>
+      <div style="margin-top:18px;font-size:12px;color:#a89575;line-height:1.6;">
+        跨越七大海域 42 座世界名港（含美洲新大陆 &amp; 欧亚各 16 港），支持里斯本 / 杭州双起点起航；<br/>
+        动态供需行情、海盗蓄力预警与链弹破帆战术，进港自动存档、顶部可随时导出或导入进度！
       </div>
     </div>
   </div>

@@ -5,6 +5,7 @@ UW.UI = (function () {
   let activePortTab = 'market';
   let shipyardMode = 'refit'; // 'refit' | 'buy'
   let selectedShipUid = null;
+  let selectedStartPort = 'lisbon';
   let toastTimer = null;
   let lastHudSync = 0;
 
@@ -21,21 +22,41 @@ UW.UI = (function () {
   function init() {
     UW.Renderer.init($('world-canvas'), $('minimap-canvas'));
 
-    // Check existing save
-    if (localStorage.getItem('uw_seven_seas_save_v1')) {
+    // Check existing save & show rich preview
+    const saveMeta = UW.Engine.getSaveSummary();
+    if (saveMeta) {
       $('btn-load-game').style.display = 'inline-block';
+      const metaEl = $('title-save-meta');
+      if (metaEl) {
+        metaEl.textContent = `本地存档：船长 ${saveMeta.captain} · 第 ${saveMeta.day} 天 · ${saveMeta.gold.toLocaleString()}G · 霸者 ${saveMeta.relics}/${saveMeta.totalRelics} · ${saveMeta.difficulty}`;
+        metaEl.style.display = 'block';
+      }
+    }
+
+    // Start port selector on title screen (Lisbon vs Hangzhou)
+    if ($('btn-start-lisbon') && $('btn-start-hangzhou')) {
+      $('btn-start-lisbon').onclick = () => {
+        selectedStartPort = 'lisbon';
+        $('btn-start-lisbon').classList.add('active');
+        $('btn-start-hangzhou').classList.remove('active');
+      };
+      $('btn-start-hangzhou').onclick = () => {
+        selectedStartPort = 'hangzhou';
+        $('btn-start-hangzhou').classList.add('active');
+        $('btn-start-lisbon').classList.remove('active');
+      };
     }
 
     $('btn-new-game').onclick = () => {
       const name = ($('captain-input').value || '拉斐尔').trim();
-      UW.Engine.createNewGame(name);
+      UW.Engine.createNewGame(name, 'hard', selectedStartPort);
       startGameUI();
     };
     $('btn-load-game').onclick = () => {
       if (UW.Engine.loadGame()) {
         startGameUI();
       } else {
-        UW.Engine.createNewGame('拉斐尔');
+        UW.Engine.createNewGame('拉斐尔', 'hard', selectedStartPort);
         startGameUI();
       }
     };
@@ -50,11 +71,83 @@ UW.UI = (function () {
       const muted = UW.Audio.toggleMute();
       $('btn-mute').textContent = muted ? '🔇' : '🔊';
     };
-    $('btn-save').onclick = () => {
-      UW.Engine.saveGame(false);
-      renderLog();
-      showToast('💾 航程进度已保存！');
-    };
+    $('btn-save').onclick = () => openSaveModal(false);
+
+    // Save / Export / Import modal bindings
+    if ($('btn-close-save')) {
+      $('btn-close-save').onclick = () => $('save-modal').classList.remove('open');
+    }
+    if ($('btn-save-local')) {
+      $('btn-save-local').onclick = () => {
+        UW.Engine.saveGame(false);
+        renderLog();
+        openSaveModal(false);
+        showToast('💾 航程进度已保存至本机！');
+      };
+    }
+    if ($('btn-export-file')) {
+      $('btn-export-file').onclick = () => {
+        const exp = UW.Engine.exportSaveJson();
+        if (!exp) { showToast('⚠️ 当前没有可导出的航程'); return; }
+        const blob = new Blob([exp.json], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = exp.filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(`📤 已导出存档：${exp.filename}`);
+      };
+    }
+    if ($('btn-copy-code')) {
+      $('btn-copy-code').onclick = () => {
+        const exp = UW.Engine.exportSaveJson();
+        if (!exp) return;
+        const code = btoa(unescape(encodeURIComponent(exp.json)));
+        navigator.clipboard.writeText(code).then(
+          () => showToast('📋 已复制存档码，可在其他电脑导入！'),
+          () => { $('import-code-area').value = code; showToast('已填入下方文本框，请手动复制'); }
+        );
+      };
+    }
+    if ($('btn-import-file') && $('import-file-input')) {
+      $('btn-import-file').onclick = () => {
+        $('import-file-input').value = '';
+        $('import-file-input').click();
+      };
+      $('import-file-input').onchange = (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const res = UW.Engine.importSaveJson(reader.result);
+          if (!res.ok) {
+            showToast('⚠️ ' + res.msg);
+          } else {
+            $('save-modal').classList.remove('open');
+            showToast(`📥 成功导入船长「${res.state.captain}」的航程！`);
+            startGameUI();
+          }
+        };
+        reader.readAsText(file, 'utf-8');
+      };
+    }
+    if ($('btn-import-code')) {
+      $('btn-import-code').onclick = () => {
+        const raw = $('import-code-area').value;
+        const res = UW.Engine.importSaveJson(raw);
+        if (!res.ok) {
+          showToast('⚠️ ' + res.msg);
+        } else {
+          $('import-code-area').value = '';
+          $('save-modal').classList.remove('open');
+          showToast(`📥 成功导入船长「${res.state.captain}」的航程！`);
+          startGameUI();
+        }
+      };
+    }
 
     // Port Modal events
     document.querySelectorAll('.port-tab').forEach(tab => {
@@ -165,6 +258,25 @@ UW.UI = (function () {
     requestAnimationFrame(loop);
   }
 
+  function openSaveModal(fromTitle) {
+    const st = UW.Engine.getState();
+    const box = $('save-current-box');
+    const expRow = $('save-export-actions');
+    $('save-modal-title').textContent = fromTitle ? '📥 导入航程进度' : '💾 航程存档与进度管理';
+    if (fromTitle || !st) {
+      expRow.style.display = 'none';
+      const meta = UW.Engine.getSaveSummary();
+      box.innerHTML = meta
+        ? `当前浏览器已有本地存档：<b>${meta.captain}</b>（第 ${meta.day} 天 · ${meta.gold.toLocaleString()}G · 霸者 ${meta.relics}/${meta.totalRelics}）。<br/>在下方选择 <code>.json</code> 存档文件或粘贴存档码，即可导入并继续航程。`
+        : '请选择之前导出的 <code>.json</code> 存档文件，或粘贴存档码恢复进度。';
+    } else {
+      expRow.style.display = 'flex';
+      const diffName = st.difficulty === 'hard' ? '⚔️ 大提督（进阶）' : '⛵ 航海家（标准）';
+      box.innerHTML = `当前航程：船长 <b>${st.captain}</b> · ${UW.Engine.getDateString()}（第 ${Math.floor(st.day)} 天）<br/>金币 <b>${st.gold.toLocaleString()}G</b> · 舰队 <b>${st.fleet.length}艘</b> · 霸者之证 <b>${st.relics.length}/${UW.REGIONS.length}</b> · ${diffName}`;
+    }
+    $('save-modal').classList.add('open');
+  }
+
   function startGameUI() {
     $('title-overlay').style.display = 'none';
     UW.Renderer.centerOnShip();
@@ -218,7 +330,7 @@ UW.UI = (function () {
 
     $('hud-gold').textContent = st.gold.toLocaleString();
     $('hud-rep').textContent = st.rep.toLocaleString();
-    $('hud-relics').textContent = `${st.relics.length}/6`;
+    $('hud-relics').textContent = `${st.relics.length}/${UW.REGIONS.length}`;
     $('hud-hp').textContent = `${fs.hp}/${fs.maxHp}`;
     $('hud-crew').textContent = `${st.crew}/${fs.maxCrew}`;
     $('hud-food').textContent = st.food;
@@ -575,7 +687,7 @@ UW.UI = (function () {
       const tg = st.trend ? UW.GOODS.find(g => g.id === st.trend.goodId) : null;
 
       body.innerHTML = `<div class="card" style="margin-bottom:12px;">
-        <h3><span>⚔️ 六大海域主线战役与霸主决战 (${st.relics.length}/6)</span><span>${tp ? `🔥 流行：${tp.name} 疯抢 ${tg.name} (余${st.trend.daysLeft}天)` : ''}</span></h3>
+        <h3><span>⚔️ 七大海域主线战役与霸主决战 (${st.relics.length}/${UW.REGIONS.length})</span><span>${tp ? `🔥 流行：${tp.name} 疯抢 ${tg.name} (余${st.trend.daysLeft}天)` : ''}</span></h3>
         <table class="naut-table"><thead><tr><th>章节与海域霸主</th><th>霸者之证</th><th>引出霸主条件</th><th>决战</th></tr></thead><tbody>${relicRows}</tbody></table>
       </div>
       <div class="card" style="margin-bottom:12px;">
@@ -624,10 +736,11 @@ UW.UI = (function () {
       <div class="combat-actions">
         <button class="hud-btn primary" onclick="UW.Engine.combatAction('cannon')">🔥 侧舷炮击齐射</button>
         <button class="hud-btn" onclick="UW.Engine.combatAction('grapeshot')" title="杀伤大量敌方水手，为白刃战铺路">💥 葡萄弹散射</button>
+        <button class="hud-btn" onclick="UW.Engine.combatAction('chainshot')" title="撕裂敌帆并拉远距离，削弱敌方下回合30%火力">⛓️ 链弹破帆</button>
         <button class="hud-btn ${c.bossCharging ? 'primary' : ''}" onclick="UW.Engine.combatAction('evade')" title="本回合减伤70%，下回合反击+25%">🛡️ 侧舷规避</button>
         <button class="hud-btn" onclick="UW.Engine.combatAction('approach')">⛵ 抢占上风逼近</button>
         <button class="hud-btn danger" onclick="UW.Engine.combatAction('board')">⚔️ 接舷白刃战</button>
-        <button class="hud-btn" onclick="UW.Engine.combatAction('repair')">🔨 紧急抢修</button>
+        <button class="hud-btn" onclick="UW.Engine.combatAction('repair')" ${c.repairCd > 0 ? 'disabled style="opacity:0.5;cursor:not-allowed;"' : ''}>🔨 紧急抢修${c.repairCd > 0 ? ` (冷却${c.repairCd})` : ''}</button>
         ${!c.isBoss ? `<button class="hud-btn" onclick="UW.Engine.combatAction('escape')">💨 尝试撤退</button>` : ''}
       </div>
       <div class="combat-log">${c.log.map(x => `<div>• ${x}</div>`).join('')}</div>
@@ -673,7 +786,7 @@ UW.UI = (function () {
         <h3>📣 当前世界商讯与霸者之证</h3>
         <div style="font-size:13px;line-height:1.7;">
           ${tp ? `🔥 <b>流行热潮</b>：「${tp.name}」正在高价抢购「${tg.name}」（剩余 ${st.trend.daysLeft} 天）<br/>` : ''}
-          🏆 <b>霸者之证进度</b>：${st.relics.length}/6（${st.relics.length ? st.relics.map(id => UW.REGIONS.find(r => r.id === id).relicName).join('、') : '尚未获得，请前往各海域核心港公会获取'}）<br/>
+          🏆 <b>霸者之证进度</b>：${st.relics.length}/${UW.REGIONS.length}（${st.relics.length ? st.relics.map(id => UW.REGIONS.find(r => r.id === id).relicName).join('、') : '尚未获得，请前往各海域核心港公会获取'}）<br/>
           🔭 <b>地理大发现</b>：${st.discoveries.length}/${UW.DISCOVERIES.length} 处世界奇观
         </div>
       </div>

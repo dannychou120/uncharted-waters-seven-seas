@@ -12,7 +12,7 @@ UW.CHAPTERS = [
     triggerPort: 'lisbon',
     targetPort: 'venice',
     reqShare: 20, // Need >= 20% share at targetPort (or beat patrol) to unlock Boss Challenge
-    bossStats: { hp: 240, crew: 95, cannons: 36, reward: 6500, rep: 280, lootGood: 'velvet' },
+    bossStats: { hp: 280, crew: 108, cannons: 42, reward: 7200, rep: 290, lootGood: 'velvet' },
     bossSkill: { name: '皇家链弹齐射', desc: '装填双联链弹，下回合造成高额重击并拉远距离！', mult: 1.75 },
     introDialogue: {
       speaker: '里斯本老港督 · 阿尔梅达',
@@ -43,7 +43,7 @@ UW.CHAPTERS = [
     triggerPort: 'london',
     targetPort: 'stockholm',
     reqShare: 20,
-    bossStats: { hp: 360, crew: 135, cannons: 54, reward: 10500, rep: 380, lootGood: 'amber' },
+    bossStats: { hp: 410, crew: 155, cannons: 62, reward: 11500, rep: 400, lootGood: 'amber' },
     bossSkill: { name: '铁幕重炮齐鸣', desc: '黑狮号全舰装填穿甲实心弹，下回合将发动毁灭齐射！', mult: 1.85 },
     introDialogue: {
       speaker: '阿姆斯特丹密使 · 范德梅',
@@ -74,7 +74,7 @@ UW.CHAPTERS = [
     triggerPort: 'capetown',
     targetPort: 'zanzibar',
     reqShare: 20,
-    bossStats: { hp: 460, crew: 175, cannons: 68, reward: 15000, rep: 480, lootGood: 'diamond' },
+    bossStats: { hp: 530, crew: 195, cannons: 78, reward: 16500, rep: 500, lootGood: 'diamond' },
     bossSkill: { name: '血帆狂潮冲锋', desc: '海盗王下令全速撞击接舷，下回合白刃与炮火双重爆发！', mult: 1.9 },
     introDialogue: {
       speaker: '桑给巴尔老酋长',
@@ -105,7 +105,7 @@ UW.CHAPTERS = [
     triggerPort: 'calicut',
     targetPort: 'calicut',
     reqShare: 25,
-    bossStats: { hp: 580, crew: 210, cannons: 86, reward: 22000, rep: 600, lootGood: 'pepper' },
+    bossStats: { hp: 670, crew: 240, cannons: 98, reward: 24000, rep: 640, lootGood: 'pepper' },
     bossSkill: { name: '希腊火油齐射', desc: '黄金舰点燃猛火油弹，下回合将对我方船体造成剧烈灼烧！', mult: 1.95 },
     introDialogue: {
       speaker: '卡利卡特香料行会首领',
@@ -134,7 +134,7 @@ UW.CHAPTERS = [
     triggerPort: 'malacca',
     targetPort: 'malacca',
     reqShare: 25,
-    bossStats: { hp: 720, crew: 250, cannons: 108, reward: 30000, rep: 750, lootGood: 'nutmeg' },
+    bossStats: { hp: 820, crew: 285, cannons: 122, reward: 33000, rep: 800, lootGood: 'nutmeg' },
     bossSkill: { name: '铁甲全舷毁灭炮', desc: '铁甲霸王船展开双层重炮阵，下回合火力翻倍！', mult: 2.0 },
     introDialogue: {
       speaker: '马六甲华商领袖 · 林道乾',
@@ -156,29 +156,59 @@ UW.CHAPTERS = [
   {
     regionId: 'east',
     chapterNo: 6,
-    title: '终章 · 沧海黑龙决战',
+    title: '第六章 · 东海黑龙决战',
     bossName: '东海黑龙提督 · 来岛通总',
     bossShip: '沧海黑龙无敌巨舰',
     bossPortrait: '🐲',
     triggerPort: 'quanzhou',
     targetPort: 'quanzhou',
     reqShare: 30,
-    bossStats: { hp: 920, crew: 310, cannons: 135, reward: 50000, rep: 1200, lootGood: 'porcelain' },
+    bossStats: { hp: 1040, crew: 340, cannons: 148, reward: 48000, rep: 1100, lootGood: 'porcelain' },
     bossSkill: { name: '黑龙怒涛灭世炮', desc: '黑龙巨舰全炮门赤红蓄力，下回合释放终极毁灭齐射！务必规避！', mult: 2.15 },
     introDialogue: {
       speaker: '泉州老船政 · 郑氏后人',
       portrait: '🏮',
-      text: '「终于等到你了，跨越半个地球的船长！最后一枚霸者之证【郑和宝船海图卷】就在泉州，但东海黑龙舰队封锁了刺桐港外海。\n\n在『泉州』达成 30% 商业占有率，建造最强舰队与之一决雌雄吧！」',
+      text: '「终于等到你了，跨越半个地球的船长！东亚霸者之证【郑和宝船海图卷】就在泉州，但东海黑龙舰队封锁了刺桐港外海。\n\n在『泉州』达成 30% 商业占有率，建造最强舰队与之一决雌雄吧！」',
       choices: [
-        { label: '🐲 准备迎接七海终极决战！（势力 +200，士气全满）', effect: { rep: 200, morale: 30 }, reply: '老船政目送你离去：「去书写属于你的大航海终章吧！」' }
+        { label: '🐲 准备迎接东海决战！（势力 +200，士气全满）', effect: { rep: 200, morale: 30 }, reply: '老船政目送你离去：「去书写属于你的东方传奇吧！」' }
       ]
     },
     victoryDialogue: {
       speaker: '黑龙提督（折服）',
       portrait: '🐲',
-      text: '「壮哉！纵横七海的真正霸主诞生了！请收下【郑和宝船海图卷】，从此四海之内，万帆皆听你号令！」',
+      text: '「壮哉！请收下【郑和宝船海图卷】！然而大洋彼岸的『美洲新大陆』已燃起黄金战火，西渡大西洋去哈瓦那夺取最后一枚【阿兹特克太阳金盘】吧！」',
       choices: [
-        { label: '👑 登基七海霸主！（势力 +1000，+30,000G）', effect: { rep: 1000, gold: 30000 }, reply: '钟声响彻全球 24 座港口，你的传奇永载史册！' }
+        { label: '⛵ 接收东海航权，剑指新大陆！（势力 +500，+20,000G）', effect: { rep: 500, gold: 20000 }, reply: '东亚七港钟声齐鸣，你的舰队整装迈向美洲新大陆！' }
+      ]
+    }
+  },
+  {
+    regionId: 'amer',
+    chapterNo: 7,
+    title: '终章 · 新大陆黄金舰队决战',
+    bossName: '加勒比黄金总督 · 科尔特斯',
+    bossShip: '黄金太阳神号超级战舰',
+    bossPortrait: '☀️',
+    triggerPort: 'havana',
+    targetPort: 'havana',
+    reqShare: 30,
+    bossStats: { hp: 1240, crew: 400, cannons: 172, reward: 68000, rep: 1500, lootGood: 'silver' },
+    bossSkill: { name: '新大陆熔金齐射', desc: '黄金太阳神号三层炮甲板全开，下回合释放毁灭级重炮齐射！务必规避！', mult: 2.25 },
+    introDialogue: {
+      speaker: '哈瓦那地下反抗军首领 · 迭戈',
+      portrait: '🌴',
+      text: '「欢迎踏足新大陆，传奇船长！总督科尔特斯掠夺了印加与阿兹特克的黄金白银，打造了无敌的『黄金太阳神号』封锁加勒比海。\n\n在『哈瓦那』达成 30% 商业占有率，即可迫使黄金总督出战，夺取最后一枚霸者之证【阿兹特克太阳金盘】！」',
+      choices: [
+        { label: '⚔️ 为新大陆自由而战！（获赠 15 箱美洲白银锭 + 势力 +150）', effect: { cargo: { id: 'silver', qty: 15 }, rep: 150, morale: 20 }, reply: '迭戈握紧你的手：「加勒比海的自由与荣耀就托付给你了！」' },
+        { label: '🍞 补齐跨洋远征物资（粮水各 +180，+5,000G）', effect: { food: 180, water: 180, gold: 5000 }, reply: '反抗军秘密送来充足的朗姆酒、淡水与军资！' }
+      ]
+    },
+    victoryDialogue: {
+      speaker: '黄金总督科尔特斯（战败）',
+      portrait: '☀️',
+      text: '「难以置信……连新大陆无敌的黄金太阳神号也败在你的炮火之下！【阿兹特克太阳金盘】归你了，你已真正征服了地球上的七大海域！」',
+      choices: [
+        { label: '👑 登基七海终极霸主！（势力 +1500，+45,000G）', effect: { rep: 1500, gold: 45000 }, reply: '礼炮响彻全球 36 座港口，你的名字将成为人类大航海时代永恒的丰碑！' }
       ]
     }
   }
@@ -249,6 +279,39 @@ UW.SEA_DILEMMAS = [
     text: '十几头巨大的蓝鲸跃出海面与你的旗舰并肩游行，水花在阳光下折射出双彩虹！',
     choices: [
       { label: '📖 停船绘入航海图谱（士气 +18，势力 +55，赏金 +1,200G）', effect: { morale: 18, rep: 55, gold: 1200 }, reply: '这幅珍贵的海洋生物手绘将在地理公会引起轰动！' }
+    ]
+  },
+  {
+    id: 'bermuda_mist',
+    title: '🧭 诡异磁偏角浓雾',
+    speaker: '航海长（盯着狂转的罗盘）',
+    portrait: '🌫️',
+    text: '船队驶入一片寂静无风的浓雾海域，磁罗盘指针疯狂旋转失灵！水手们低声议论着传说中的沉船坟场，前方隐约传来古老的钟声。',
+    choices: [
+      { label: '🌟 冒险循星象仪深入迷雾寻宝（船体 -22，获沉船白银 10 箱 + 势力 +110）', effect: { hp: -22, cargo: { id: 'silver', qty: 10 }, rep: 110, morale: -5 }, reply: '你凭借星象精准定位，在暗礁丛中打捞出十箱西班牙白银锭！' },
+      { label: '⚓ 谨慎降帆测深撤出迷雾（粮水各 -15，全舰安然无恙）', effect: { food: -15, water: -15, morale: 6 }, reply: '全舰有惊无险地驶出迷雾，水手们更加信赖你的判断。' }
+    ]
+  },
+  {
+    id: 'zhenghe_relic',
+    title: '🏮 海上漂流的明朝宝船残木',
+    speaker: '老水手',
+    portrait: '🏺',
+    text: '甲板水手捞起一只密封完好的明朝青花大缸，里面竟保存着几卷防潮航海日志和一箱尚未启封的顶级武夷名茶！',
+    choices: [
+      { label: '🍵 收入底舱并整理海图（获得 14 箱武夷名茶，势力 +85）', effect: { cargo: { id: 'tea', qty: 14 }, rep: 85, morale: 10 }, reply: '前辈航海家的海图让你受益匪浅，名茶运往欧洲必能大赚！' },
+      { label: '💰 当场折卖给路过的武装商队（直接获得 +3,800G）', effect: { gold: 3800, rep: 30 }, reply: '商队老板喜出望外，当场付清了沉甸甸的金币！' }
+    ]
+  },
+  {
+    id: 'scurvy_crisis',
+    title: '🩺 远洋坏血病警报',
+    speaker: '大副',
+    portrait: '🍋',
+    text: '长时间缺乏新鲜蔬果，几名年轻水手开始牙龈出血、浑身乏力，如果不立刻处置，恐将影响全舰战力！',
+    choices: [
+      { label: '🍊 立刻动用高价储备柑橘与草药救治（金币 -1,200，士气 +15，水手安然无恙）', reqGold: 1200, effect: { gold: -1200, morale: 15, rep: 35 }, reply: '及时救治稳住了军心，水手们对你的仁厚感激涕零！' },
+      { label: '💧 仅靠多发淡水硬撑到下一港（淡水 -30，水手 -5，士气 -12）', effect: { water: -30, crew: -5, morale: -12 }, reply: '勉强熬过了危急关头，但舰队元气受损，必须尽快入港休整。' }
     ]
   }
 ];

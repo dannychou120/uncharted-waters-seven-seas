@@ -73,7 +73,7 @@ UW.ShipRenderer = (function () {
     const fh = UW.Engine.FIGUREHEADS.find(f => f.id === (ship.figurehead || 'none')) || UW.Engine.FIGUREHEADS[0];
 
     const isJunk = ship.typeId === 'junk';
-    const isBig = ship.typeId === 'galleon' || ship.typeId === 'manowar' || ship.typeId === 'junk';
+    const isBig = ship.typeId === 'galleon' || ship.typeId === 'manowar' || ship.typeId === 'junk' || ship.typeId === 'sanfelipe';
     const isFluyte = ship.typeId === 'fluyte';
     const mastCount = ship.typeId === 'caravel' ? 2 : 3;
 

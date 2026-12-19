@@ -3,8 +3,9 @@ window.UW = window.UW || {};
 
 UW.Engine = (function () {
   const SAVE_KEY = 'uw_seven_seas_save_v1';
-  const FOG_COLS = 120;
-  const FOG_ROWS = 70;
+  const SAVE_VERSION = 3;
+  const FOG_COLS = 170;
+  const FOG_ROWS = 73;
 
   let state = null;
   let keys = {};
@@ -41,45 +42,74 @@ UW.Engine = (function () {
   }
 
   function getRegionAt(x, y) {
-    if (y < 320 && x < 820) return UW.REGIONS[1]; // North Sea
-    if (x < 920 && y >= 320 && y < 565) return UW.REGIONS[0]; // Mediterranean
-    if (x < 1040 && y >= 565) return UW.REGIONS[2]; // Africa
-    if (x >= 1040 && x < 1530) return UW.REGIONS[3]; // Indian Ocean
-    if (x >= 1530 && x < 1940 && y >= 740) return UW.REGIONS[4]; // Southeast Asia
+    if (x < 980) return UW.REGIONS[6]; // Americas (New World)
+    if (y < 320 && x < 1740) return UW.REGIONS[1]; // North Sea
+    if (x < 1840 && y >= 320 && y <= 575) return UW.REGIONS[0]; // Mediterranean
+    if (x < 1910 && y > 575) return UW.REGIONS[2]; // Africa
+    if (x >= 1910 && x < 2450) return UW.REGIONS[3]; // Indian Ocean
+    if (x >= 2450 && x < 2860 && y >= 740) return UW.REGIONS[4]; // Southeast Asia
     return UW.REGIONS[5]; // East Asia
   }
 
-  function createNewGame(captainName = '拉斐尔') {
-    const startPort = UW.PORTS.find(p => p.id === 'lisbon');
+  function createPortState(p, startPortId = 'lisbon') {
+    const ps = {
+      dev: p.dev,
+      share: p.id === startPortId ? 15 : 0,
+      stock: {},
+      priceMod: {},
+      saturation: {}
+    };
+    p.goods.forEach(gid => {
+      ps.stock[gid] = 45 + Math.floor(Math.random() * 45);
+      ps.priceMod[gid] = 0.92 + Math.random() * 0.16;
+    });
+    return ps;
+  }
+
+  function createNewGame(captainName = '拉斐尔', difficulty = 'hard', startPortId = 'lisbon') {
+    const isHard = difficulty === 'hard';
+    const validStart = (startPortId === 'hangzhou' || startPortId === 'lisbon') ? startPortId : 'lisbon';
+    const startPort = UW.PORTS.find(p => p.id === validStart) || UW.PORTS.find(p => p.id === 'lisbon');
+    const isEastStart = validStart === 'hangzhou';
     const fog = new Array(FOG_COLS * FOG_ROWS).fill(0);
 
     const portStates = {};
     UW.PORTS.forEach(p => {
-      portStates[p.id] = {
-        dev: p.dev,
-        share: p.id === 'lisbon' ? 15 : 0,
-        stock: {},
-        priceMod: {}
-      };
-      p.goods.forEach(gid => {
-        portStates[p.id].stock[gid] = 45 + Math.floor(Math.random() * 45);
-        portStates[p.id].priceMod[gid] = 0.92 + Math.random() * 0.16;
-      });
+      portStates[p.id] = createPortState(p, validStart);
     });
 
+    // Place flagship safely on open water next to chosen start port
+    let shipX = startPort.x + (isEastStart ? 18 : -16);
+    let shipY = startPort.y + 4;
+    const startOffsets = isEastStart
+      ? [[18,0],[18,10],[14,14],[0,18],[18,-10],[-18,0]]
+      : [[-16,4],[-18,0],[0,18],[18,0],[-14,14],[0,-18]];
+    for (const [ox, oy] of startOffsets) {
+      if (!isLand(startPort.x + ox, startPort.y + oy)) {
+        shipX = startPort.x + ox;
+        shipY = startPort.y + oy;
+        break;
+      }
+    }
+
     state = {
+      saveVersion: SAVE_VERSION,
+      savedAt: new Date().toISOString(),
+      difficulty: isHard ? 'hard' : 'normal',
+      startPortId: validStart,
       captain: captainName,
       day: 1, // Day 1 = 1522-04-01
       dayProgress: 0,
-      gold: 8000,
+      daysAtSea: 0,
+      gold: isHard ? 6500 : 8000,
       rep: 50,
       timeScale: 1,
       paused: false,
-      dockedPortId: 'lisbon',
+      dockedPortId: validStart,
       ship: {
-        x: startPort.x - 16,
-        y: startPort.y + 4,
-        angle: Math.PI,
+        x: shipX,
+        y: shipY,
+        angle: isEastStart ? 0 : Math.PI,
         targetX: null,
         targetY: null,
         trail: []
@@ -88,14 +118,14 @@ UW.Engine = (function () {
         {
           uid: 'ship_1',
           typeId: 'caravel',
-          name: '圣玛丽亚号',
+          name: isEastStart ? '钱塘飞鸿号' : '圣玛丽亚号',
           hp: 120,
           maxHp: 120,
           armorLv: 1,
           sailLv: 1,
           cannonLv: 1,
           cargoLv: 1,
-          paint: 'oak',
+          paint: isEastStart ? 'jade' : 'oak',
           figurehead: 'none'
         }
       ],
@@ -108,7 +138,9 @@ UW.Engine = (function () {
       discoveries: [], // array of discovery ids
       relics: [], // array of region ids
       portStates,
-      trend: { portId: 'venice', goodId: 'pepper', mult: 1.95, daysLeft: 45 },
+      trend: isEastStart
+        ? { portId: 'nagasaki', goodId: 'silk', mult: 1.95, daysLeft: 45 }
+        : { portId: 'venice', goodId: 'pepper', mult: 1.95, daysLeft: 45 },
       wind: { angle: 0.4, speed: 12, targetAngle: 0.4 },
       weather: 'clear', // clear | storm | calm
       weatherDays: 0,
@@ -123,10 +155,72 @@ UW.Engine = (function () {
       activeDialogue: null
     };
 
-    revealFog(state.ship.x, state.ship.y, 175);
-    addLog(`1522年4月1日，船长 ${captainName} 在里斯本扬帆起航，目标：集齐六大海域霸者之证！`, 'gold');
-    addLog(`传闻：威尼斯近期爆发「黑胡椒」流行热潮，收购价暴涨！`, 'info');
+    revealFog(state.ship.x, state.ship.y, 195);
+    addLog(`1522年4月1日，船长 ${captainName} 在${startPort.name}扬帆起航（${isHard ? '大提督·进阶挑战' : '航海家·标准'}），目标：集齐七大海域霸者之证！`, 'gold');
+    if (isEastStart) {
+      addLog(`传闻：长崎近期爆发「中国丝绸」抢购热潮！你可以从东亚出发，经南洋、印度洋西征欧非与美洲新大陆！`, 'info');
+    } else {
+      addLog(`传闻：威尼斯近期爆发「黑胡椒」流行热潮，收购价暴涨！西渡大西洋还可探索新大陆美洲！`, 'info');
+    }
     saveGame(true);
+    return state;
+  }
+
+  function normalizeLoadedState(parsed) {
+    if (!parsed || !Array.isArray(parsed.fleet) || parsed.fleet.length === 0 || !parsed.ship || typeof parsed.gold !== 'number') {
+      return null;
+    }
+    const s = parsed;
+    const oldVer = s.saveVersion || 1;
+    // Migrate v1/v2 Old World coordinates (+920 on X) to v3 3400x1460 world
+    if (oldVer < 3) {
+      const shift = UW.OLD_WORLD_SHIFT_X || 920;
+      if (typeof s.ship.x === 'number' && s.ship.x < 2450) {
+        s.ship.x += shift;
+      }
+      s.ship.targetX = null;
+      s.ship.targetY = null;
+      s.ship.trail = [];
+      s.fog = new Array(FOG_COLS * FOG_ROWS).fill(0);
+    }
+    if (!Array.isArray(s.fog) || s.fog.length !== FOG_COLS * FOG_ROWS) {
+      s.fog = new Array(FOG_COLS * FOG_ROWS).fill(0);
+    }
+    if (!s.portStates) s.portStates = {};
+    UW.PORTS.forEach(p => {
+      if (!s.portStates[p.id]) {
+        s.portStates[p.id] = createPortState(p);
+      } else {
+        if (!s.portStates[p.id].stock) s.portStates[p.id].stock = {};
+        if (!s.portStates[p.id].priceMod) s.portStates[p.id].priceMod = {};
+        if (!s.portStates[p.id].saturation) s.portStates[p.id].saturation = {};
+      }
+    });
+    s.saveVersion = SAVE_VERSION;
+    if (!s.difficulty) s.difficulty = 'normal';
+    if (typeof s.daysAtSea !== 'number') s.daysAtSea = 0;
+    s.combat = null;
+    s.activeDialogue = null;
+    if (!Array.isArray(s.storySeen)) s.storySeen = [];
+    if (!Array.isArray(s.officers)) s.officers = [];
+    if (!Array.isArray(s.discoveries)) s.discoveries = [];
+    if (!Array.isArray(s.relics)) s.relics = [];
+    if (!Array.isArray(s.logs)) s.logs = [];
+    if (!s.cargo) s.cargo = {};
+    if (!s.stats) s.stats = { totalProfit: 0, battlesWon: 0, distance: 0 };
+    if (typeof s.activeContract === 'undefined') s.activeContract = null;
+    s.fleet.forEach(normalizeShip);
+
+    state = s;
+    if (oldVer < 3) {
+      revealFog(state.ship.x, state.ship.y, 200);
+      UW.PORTS.forEach(p => {
+        if (state.portStates[p.id] && state.portStates[p.id].share > 0) {
+          revealFog(p.x, p.y, 120);
+        }
+      });
+      addLog('🗺️ 旧版航程档案已自动升级至 v3.0 七海新大陆世界海图！', 'gold');
+    }
     return state;
   }
 
@@ -134,16 +228,28 @@ UW.Engine = (function () {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return null;
-      const parsed = JSON.parse(raw);
-      if (!parsed || !parsed.fleet || !parsed.ship) return null;
-      state = parsed;
-      state.combat = null; // never restore mid-combat lock
-      state.activeDialogue = null;
-      if (!state.storySeen) state.storySeen = [];
-      if (typeof state.activeContract === 'undefined') state.activeContract = null;
-      state.fleet.forEach(normalizeShip);
-      return state;
+      return normalizeLoadedState(JSON.parse(raw));
     } catch (e) {
+      return null;
+    }
+  }
+
+  function getSaveSummary() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return null;
+      const p = JSON.parse(raw);
+      if (!p || !p.fleet || !p.ship) return null;
+      return {
+        captain: p.captain || '拉斐尔',
+        day: Math.floor(p.day || 1),
+        gold: Math.round(p.gold || 0),
+        relics: Array.isArray(p.relics) ? p.relics.length : 0,
+        totalRelics: UW.REGIONS.length,
+        difficulty: p.difficulty === 'hard' ? '大提督' : '航海家',
+        savedAt: p.savedAt || ''
+      };
+    } catch {
       return null;
     }
   }
@@ -151,9 +257,45 @@ UW.Engine = (function () {
   function saveGame(silent = false) {
     if (!state) return;
     try {
+      state.saveVersion = SAVE_VERSION;
+      state.savedAt = new Date().toISOString();
       localStorage.setItem(SAVE_KEY, JSON.stringify(state));
       if (!silent) addLog('航海日志与舰队进度已保存。', 'info');
     } catch (e) {}
+  }
+
+  function exportSaveJson() {
+    if (!state) return null;
+    saveGame(true);
+    const safeName = (state.captain || 'captain').replace(/[\\/:*?"<>|\s]+/g, '_');
+    const filename = `大航海时代_${safeName}_第${Math.floor(state.day)}天.json`;
+    return {
+      filename,
+      json: JSON.stringify(state, null, 2)
+    };
+  }
+
+  function importSaveJson(rawText) {
+    try {
+      let text = String(rawText || '').trim();
+      if (!text) return { ok: false, msg: '存档内容为空！' };
+      // Support raw JSON or UTF-8 Base64 save string
+      if (!text.startsWith('{')) {
+        try {
+          text = decodeURIComponent(escape(atob(text)));
+        } catch {
+          return { ok: false, msg: '无法识别的存档格式，请提供有效的 .json 存档文件或存档码。' };
+        }
+      }
+      const parsed = JSON.parse(text);
+      const loaded = normalizeLoadedState(parsed);
+      if (!loaded) return { ok: false, msg: '存档数据不完整或已损坏。' };
+      saveGame(true);
+      addLog(`📥 成功导入船长「${loaded.captain}」的航程进度（第 ${Math.floor(loaded.day)} 天）！`, 'gold');
+      return { ok: true, state: loaded };
+    } catch (e) {
+      return { ok: false, msg: '存档解析失败：' + (e.message || 'JSON 格式错误') };
+    }
   }
 
   function addLog(text, type = 'normal') {
@@ -365,8 +507,13 @@ UW.Engine = (function () {
           }
         }
         // Farther from origin = HUGE profit multiplier! (Up to 2.55x)
-        const distMult = 1.15 + Math.min(1.45, (minDist / 1350) * 1.45);
+        const distMult = 1.12 + Math.min(1.48, (minDist / 1650) * 1.48);
         price *= distMult;
+      }
+      // Dynamic market saturation when flooding one port with the same good
+      const sat = (pState.saturation && pState.saturation[goodId]) || 0;
+      if (sat > 0) {
+        price *= Math.max(0.62, 1 - sat);
       }
       // Market trend boom!
       if (state.trend && state.trend.portId === portId && state.trend.goodId === goodId) {
@@ -413,6 +560,14 @@ UW.Engine = (function () {
     state.stats.totalProfit += profit;
     c.qty -= actual;
     if (c.qty <= 0) delete state.cargo[goodId];
+
+    // Update market saturation (dumping lots of same good lowers local buyback temporarily)
+    const pState = state.portStates[portId];
+    if (pState) {
+      if (!pState.saturation) pState.saturation = {};
+      const addSat = (actual / 110) * (state.difficulty === 'hard' ? 1.25 : 1.0);
+      pState.saturation[goodId] = Math.min(0.38, (pState.saturation[goodId] || 0) + addSat);
+    }
 
     // Reputation boost on profitable long-distance trade
     if (profit > 400) {
@@ -586,14 +741,14 @@ UW.Engine = (function () {
     state.relics.push(regionId);
     state.rep += 300;
     if (UW.Audio) UW.Audio.playFanfare();
-    addLog(`🏆 获得了${reg.name}霸者之证——【${reg.relicName}】！（${state.relics.length}/6）`, 'gold');
+    addLog(`🏆 获得了${reg.name}霸者之证——【${reg.relicName}】！（${state.relics.length}/${UW.REGIONS.length}）`, 'gold');
 
     if (state.relics.length >= UW.REGIONS.length && !state.victoryShown) {
       state.victoryShown = true;
       if (onEventModal) {
         onEventModal({
           title: '👑 加冕七海霸主！',
-          body: `恭喜船长 ${state.captain}！你历时 ${Math.floor(state.day)} 天，集齐了六大海域的全部「霸者之证」，累计贸易利润 ${state.stats.totalProfit.toLocaleString()} 金币、击溃 ${state.stats.battlesWon} 支敌对舰队，传奇之名将永载大航海史册！\n\n你可以继续自由探索世界、建造无敌舰队。`,
+          body: `恭喜船长 ${state.captain}！你历时 ${Math.floor(state.day)} 天，集齐了七大海域（含新大陆美洲）的全部「霸者之证」，累计贸易利润 ${state.stats.totalProfit.toLocaleString()} 金币、击溃 ${state.stats.battlesWon} 支敌对舰队，传奇之名将永载大航海史册！\n\n你可以继续自由探索全球 36 座港口、打造无敌舰队。`,
           kind: 'victory'
         });
       }
@@ -689,6 +844,8 @@ UW.Engine = (function () {
     const fs = getFleetStats();
     if (state.crew < fs.minCrew) return { ok: false, msg: '水手不足，请先去酒馆招足水手再应战！' };
 
+    const diffScale = state.difficulty === 'hard' ? 1.22 : 1.0;
+    const rewardScale = state.difficulty === 'hard' ? 1.25 : 1.0;
     state.dockedPortId = null;
     state.combat = {
       isBoss: true,
@@ -696,20 +853,22 @@ UW.Engine = (function () {
       bossSkill: ch.bossSkill,
       bossPortrait: ch.bossPortrait,
       bossCharging: false,
+      enemyWeakened: false,
+      repairCd: 0,
       enemyName: `${ch.bossName} · ${ch.bossShip}`,
-      enemyHp: ch.bossStats.hp,
-      enemyMaxHp: ch.bossStats.hp,
-      enemyCrew: ch.bossStats.crew,
-      enemyMaxCrew: ch.bossStats.crew,
-      enemyCannons: ch.bossStats.cannons,
-      reward: ch.bossStats.reward,
+      enemyHp: Math.round(ch.bossStats.hp * diffScale),
+      enemyMaxHp: Math.round(ch.bossStats.hp * diffScale),
+      enemyCrew: Math.round(ch.bossStats.crew * diffScale),
+      enemyMaxCrew: Math.round(ch.bossStats.crew * diffScale),
+      enemyCannons: Math.round(ch.bossStats.cannons * diffScale),
+      reward: Math.round(ch.bossStats.reward * rewardScale),
       rep: ch.bossStats.rep,
       lootGood: ch.bossStats.lootGood,
       distance: 190,
       windAdv: false,
       evading: false,
       turn: 1,
-      log: [`⚔️ 决战号角吹响！你向海域霸主「${ch.bossName}」的 flagship【${ch.bossShip}】发起了正面决战！`]
+      log: [`⚔️ 决战号角吹响！你向海域霸主「${ch.bossName}」的旗舰【${ch.bossShip}】发起了正面决战！${state.difficulty === 'hard' ? '（大提督模式：敌舰战力强化！）' : ''}`]
     };
     if (UW.Audio) UW.Audio.playCannon();
     if (onStateChange) onStateChange('combat_start', state.combat);
@@ -796,6 +955,7 @@ UW.Engine = (function () {
     const port = getPort(portId);
     if (!port) return;
     state.dockedPortId = portId;
+    state.daysAtSea = 0;
     state.ship.targetX = null;
     state.ship.targetY = null;
     if (UW.Audio) UW.Audio.playBell();
@@ -861,8 +1021,10 @@ UW.Engine = (function () {
   function startCombat(regionId) {
     const list = UW.PIRATES[regionId] || UW.PIRATES.med;
     const tpl = list[Math.floor(Math.random() * list.length)];
-    // Scale slightly with player fleet size so fights stay exciting
-    const scale = 0.85 + Math.min(0.8, (state.fleet.length - 1) * 0.22);
+    // Scale with player fleet size & difficulty mode
+    const diffScale = state.difficulty === 'hard' ? 1.22 : 1.0;
+    const rewardScale = state.difficulty === 'hard' ? 1.25 : 1.0;
+    const scale = (0.9 + Math.min(0.95, (state.fleet.length - 1) * 0.24)) * diffScale;
     state.combat = {
       enemyName: tpl.name,
       enemyHp: Math.round(tpl.hp * scale),
@@ -870,7 +1032,7 @@ UW.Engine = (function () {
       enemyCrew: Math.round(tpl.crew * scale),
       enemyMaxCrew: Math.round(tpl.crew * scale),
       enemyCannons: Math.round(tpl.cannons * scale),
-      reward: Math.round(tpl.reward * scale),
+      reward: Math.round(tpl.reward * (0.9 + (state.fleet.length - 1) * 0.22) * rewardScale),
       rep: tpl.rep,
       lootGood: tpl.cargo,
       distance: 180, // 0..300 (<=80 allows boarding!)
@@ -878,6 +1040,9 @@ UW.Engine = (function () {
       evading: false,
       isBoss: false,
       bossCharging: false,
+      enemyWeakened: false,
+      repairCd: 0,
+      bossSkill: { name: '海盗突袭齐射', desc: '敌舰全速侧舷压上，下回合发动猛烈重炮齐射！', mult: 1.48 },
       turn: 1,
       log: [`遭遇了恶名昭彰的「${tpl.name}」！全员进入战斗岗位！`]
     };
@@ -909,6 +1074,14 @@ UW.Engine = (function () {
       c.windAdv = false;
       msg = `💥 葡萄弹近距散射！横扫敌甲板杀伤水手 ${crewDmg} 人，船体受损 ${hullDmg} 点！`;
       if (UW.Audio) UW.Audio.playCannon();
+    } else if (action === 'chainshot') {
+      const distFactor = c.distance <= 220 ? 1.15 : 0.85;
+      const dmg = Math.max(8, Math.round(fs.cannons * 0.58 * distFactor * (1 + getBonus('cannon'))));
+      c.enemyHp = Math.max(0, c.enemyHp - dmg);
+      c.enemyWeakened = true;
+      c.distance = Math.min(260, c.distance + 25);
+      msg = `⛓️ 链弹破帆命中！撕裂敌舰风帆造成 ${dmg} 点伤害，敌舰下回合火力 -30% 且被拉远至 ${c.distance}m！`;
+      if (UW.Audio) UW.Audio.playCannon();
     } else if (action === 'evade') {
       c.evading = true;
       c.windAdv = true;
@@ -924,19 +1097,27 @@ UW.Engine = (function () {
         msg = `⚓ 距离过远，先全速逼近至 ${c.distance} 米准备接舷！`;
       } else {
         const myPow = state.crew * (0.35 + Math.random() * 0.25) * (1 + getBonus('melee')) * (state.morale / 80);
-        const enPow = c.enemyCrew * (0.28 + Math.random() * 0.22);
+        const enPow = c.enemyCrew * (0.30 + Math.random() * 0.22);
         const enemyLoss = Math.max(8, Math.round(myPow));
-        const myLoss = Math.max(2, Math.round(enPow * 0.55));
+        const myLoss = Math.max(2, Math.round(enPow * 0.58));
         c.enemyCrew = Math.max(0, c.enemyCrew - enemyLoss);
-        c.enemyHp = Math.max(0, c.enemyHp - Math.round(enemyLoss * 1.1));
+        c.enemyHp = Math.max(0, c.enemyHp - Math.round(enemyLoss * 1.05));
         state.crew = Math.max(5, state.crew - myLoss);
         msg = `⚔️ 接舷白刃战！我方水手英勇杀敌 ${enemyLoss} 人，我方负伤 ${myLoss} 人！`;
         if (UW.Audio) UW.Audio.playCannon();
       }
     } else if (action === 'repair') {
-      const heal = Math.round(fs.maxHp * 0.22);
+      if ((c.repairCd || 0) > 0) {
+        c.log.unshift(`⏳ 船匠正在整理木料，紧急抢修还需冷却 ${c.repairCd} 回合！`);
+        if (onStateChange) onStateChange('combat_update', c);
+        return;
+      }
+      const heal = Math.round(fs.maxHp * 0.20);
       applyFleetHeal(heal);
-      msg = `🔨 船匠紧急抢修，舰队恢复 ${heal} 点耐久！`;
+      state.food = Math.max(0, state.food - 6);
+      state.water = Math.max(0, state.water - 6);
+      c.repairCd = 2;
+      msg = `🔨 船匠紧急抢修，舰队恢复 ${heal} 点耐久（消耗粮水各 6，冷却 2 回合）！`;
     } else if (action === 'escape') {
       const chance = 0.52 + (fs.speed / 250) + (c.distance / 600);
       if (Math.random() < chance) {
@@ -989,7 +1170,7 @@ UW.Engine = (function () {
         if (!state.relics.includes(bossRegId)) {
           state.relics.push(bossRegId);
           const reg = UW.REGIONS.find(r => r.id === bossRegId);
-          addLog(`🏆 击溃海域霸主！夺得${reg.name}霸者之证——【${reg.relicName}】！（${state.relics.length}/6）`, 'gold');
+          addLog(`🏆 击溃海域霸主！夺得${reg.name}霸者之证——【${reg.relicName}】！（${state.relics.length}/${UW.REGIONS.length}）`, 'gold');
         }
         const ch = UW.CHAPTERS.find(x => x.regionId === bossRegId);
         if (onStateChange) onStateChange('combat_end', summary);
@@ -1004,7 +1185,7 @@ UW.Engine = (function () {
         }
         if (state.relics.length >= UW.REGIONS.length && !state.victoryShown) {
           state.victoryShown = true;
-          addLog(`👑 恭喜船长 ${state.captain} 集齐六大海域霸者之证，加冕七海霸主！`, 'gold');
+          addLog(`👑 恭喜船长 ${state.captain} 集齐七大海域霸者之证，加冕七海终极霸主！`, 'gold');
         }
         saveGame(true);
         return;
@@ -1014,32 +1195,40 @@ UW.Engine = (function () {
       return;
     }
 
-    // Enemy turn (with Boss telegraphed Ultimate!)
+    // Enemy turn (with Boss & Pirate telegraphed attacks + dynamic positioning!)
     let mult = 1.0;
     let skillUsed = null;
-    if (c.isBoss && c.bossCharging) {
+    if (c.bossCharging && c.bossSkill) {
       mult = c.bossSkill.mult || 1.85;
       skillUsed = c.bossSkill.name;
       c.bossCharging = false;
     }
-    let eDmg = Math.max(8, Math.round(c.enemyCannons * (0.68 + Math.random() * 0.42) * mult));
+    let eDmg = Math.max(8, Math.round(c.enemyCannons * (0.72 + Math.random() * 0.42) * mult));
+    if (c.enemyWeakened) {
+      eDmg = Math.max(5, Math.round(eDmg * 0.70));
+      c.enemyWeakened = false;
+    } else if (c.distance > 110 && c.enemyCrew > state.crew * 0.9 && Math.random() < 0.4) {
+      c.distance = Math.max(60, c.distance - 30);
+    }
     if (c.evading) {
       eDmg = Math.max(3, Math.round(eDmg * 0.30));
     }
     applyFleetDamage(eDmg);
-    const crewLoss = Math.max(0, Math.floor(eDmg * (c.evading ? 0.04 : 0.08)));
+    const crewLoss = Math.max(0, Math.floor(eDmg * (c.evading ? 0.04 : 0.09)));
     state.crew = Math.max(5, state.crew - crewLoss);
     if (skillUsed) {
-      c.log.unshift(`☄️ 「${c.enemyName}」释放必杀【${skillUsed}】！${c.evading ? '（已被我方规避减伤 70%！）' : ''}我方承受 ${eDmg} 点伤害！`);
+      c.log.unshift(`☄️ 「${c.enemyName}」释放【${skillUsed}】！${c.evading ? '（已被我方规避减伤 70%！）' : ''}我方承受 ${eDmg} 点伤害！`);
     } else {
       c.log.unshift(`💥 「${c.enemyName}」开火反击！我方承受 ${eDmg} 点伤害${crewLoss > 0 ? `，水手损失 ${crewLoss} 人` : ''}。`);
     }
     c.turn += 1;
+    if ((c.repairCd || 0) > 0 && action !== 'repair') c.repairCd -= 1;
 
-    // Boss telegraphs ultimate every 3rd turn!
-    if (c.isBoss && c.turn % 3 === 0) {
+    // Boss telegraphs ultimate every 3rd turn; regular pirates telegraph heavy volley every 4th turn!
+    const chargeFreq = c.isBoss ? 3 : 4;
+    if (c.bossSkill && c.turn % chargeFreq === 0) {
       c.bossCharging = true;
-      c.log.unshift(`⚠️ 警告：「${c.enemyName}」正在蓄力【${c.bossSkill.name}】—— ${c.bossSkill.desc}（建议下回合点击「🛡️ 侧舷规避」！）`);
+      c.log.unshift(`⚠️ 警告：「${c.enemyName}」正在蓄力【${c.bossSkill.name}】—— ${c.bossSkill.desc}（建议下回合使用「🛡️ 侧舷规避」或「⛓️ 链弹破帆」！）`);
     }
 
     // Check defeat
@@ -1106,10 +1295,11 @@ UW.Engine = (function () {
     }
 
     // Weather changes
+    const isHard = state.difficulty === 'hard';
     if (state.weatherDays > 0) {
       state.weatherDays -= 1;
       if (state.weatherDays === 0) state.weather = 'clear';
-    } else if (!state.dockedPortId && Math.random() < 0.045) {
+    } else if (!state.dockedPortId && Math.random() < (isHard ? 0.062 : 0.048)) {
       state.weather = Math.random() < 0.65 ? 'storm' : 'calm';
       state.weatherDays = 2 + Math.floor(Math.random() * 3);
       if (state.weather === 'storm') {
@@ -1157,27 +1347,46 @@ UW.Engine = (function () {
         const ps = state.portStates[p.id];
         if (ps.share > 0) dividend += Math.round(ps.share * ps.dev * 0.38);
         // Rival overlord slowly erodes your share if not yet defeated!
+        const erode = isHard ? 3 : 2;
         if (ps.share > 5 && !state.relics.includes(p.region)) {
-          ps.share = Math.max(5, ps.share - 2);
+          ps.share = Math.max(5, ps.share - erode);
           erodedPorts += 1;
+        }
+        // Recover market saturation gradually every month
+        if (ps.saturation) {
+          for (const gid of Object.keys(ps.saturation)) {
+            ps.saturation[gid] = Math.max(0, ps.saturation[gid] - 0.18);
+            if (ps.saturation[gid] <= 0.01) delete ps.saturation[gid];
+          }
         }
         p.goods.forEach(gid => {
           ps.stock[gid] = Math.min(120, (ps.stock[gid] || 20) + 18);
-          ps.priceMod[gid] = 0.88 + Math.random() * 0.24;
+          ps.priceMod[gid] = 0.86 + Math.random() * 0.28;
         });
       });
-      const wages = state.crew * 8 + state.fleet.length * 120;
+      const wageMult = isHard ? 1.2 : 1.0;
+      const wages = Math.round((state.crew * 9 + state.fleet.length * 140) * wageMult);
       const net = dividend - wages;
       state.gold = Math.max(0, state.gold + net);
-      addLog(`💰 月度结算：港口分红 +${dividend}G，水手与舰队薪资 -${wages}G（净额 ${net >= 0 ? '+' : ''}${net}G）${erodedPorts > 0 ? `；敌对海域霸主排挤了你 ${erodedPorts} 座港口的 2% 占有率！` : ''}`, net >= 0 ? 'gold' : 'danger');
+      addLog(`💰 月度结算：港口分红 +${dividend}G，水手与舰队薪资 -${wages}G（净额 ${net >= 0 ? '+' : ''}${net}G）${erodedPorts > 0 ? `；敌对海域霸主排挤了你 ${erodedPorts} 座港口的 ${isHard ? 3 : 2}% 占有率！` : ''}`, net >= 0 ? 'gold' : 'danger');
     }
 
     // At sea daily upkeep
     if (!state.dockedPortId) {
+      state.daysAtSea = (state.daysAtSea || 0) + 1;
       const supplySave = 1 - getBonus('supply');
       const cons = Math.max(1, Math.round((state.crew / 16) * supplySave));
       state.food = Math.max(0, state.food - cons);
       state.water = Math.max(0, state.water - cons);
+
+      // Long-voyage fatigue (encourages realistic mid-ocean supply stops)
+      const fatigueLimit = getBonus('supply') > 0 ? 65 : 45;
+      if (state.daysAtSea > fatigueLimit && state.daysAtSea % 3 === 0) {
+        state.morale = Math.max(15, state.morale - 3);
+        if (state.daysAtSea === fatigueLimit + 3) {
+          addLog('🧭 连续远洋航行过久，水手略显疲惫，士气开始缓降，建议就近入港休整。', 'info');
+        }
+      }
 
       // Auto-repair from carpenter officer
       const repBonus = getBonus('repair');
@@ -1218,7 +1427,8 @@ UW.Engine = (function () {
         const roll = Math.random();
         const reg = getRegionAt(state.ship.x, state.ship.y);
         // Higher ambush chance in undefeated rival waters!
-        const pirateRate = state.relics.includes(reg.id) ? 0.035 : 0.068;
+        const basePirate = state.relics.includes(reg.id) ? 0.038 : 0.075;
+        const pirateRate = isHard ? basePirate * 1.28 : basePirate;
         if (roll < pirateRate) {
           state.lastEncounterDay = state.day;
           startCombat(reg.id);
@@ -1336,8 +1546,8 @@ UW.Engine = (function () {
   }
 
   return {
-    FOG_COLS, FOG_ROWS,
-    createNewGame, loadGame, saveGame,
+    FOG_COLS, FOG_ROWS, SAVE_VERSION,
+    createNewGame, loadGame, saveGame, getSaveSummary, exportSaveJson, importSaveJson,
     getState: () => state,
     setKeys: (code, down) => { keys[code] = down; },
     setCallbacks: (cbState, cbModal) => { onStateChange = cbState; onEventModal = cbModal; },
